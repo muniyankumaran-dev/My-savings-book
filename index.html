@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b65">
+<meta name="description" content="My Savings Book - personal and family cash book">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>My Savings Book</title>
+<style>
+:root{--blue:#123b65;--sky:#2196ed;--green:#16834a;--red:#c93642;--bg:#f2f5f8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px system-ui,-apple-system,sans-serif;color:#172536}
+header{background:var(--blue);color:white;padding:18px 16px 16px;position:sticky;top:0;z-index:2}
+h1{font-size:22px;margin:0 0 4px}.sub{opacity:.8;font-size:12px}
+.wrap{max-width:760px;margin:auto;padding:12px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.card{border-radius:12px;padding:11px;background:#fff;box-shadow:0 1px 4px #0001}
+.card small{display:block;color:#657487;font-size:11px}.card b{font-size:17px;display:block;margin-top:5px;overflow-wrap:anywhere}
+.in{color:var(--green)}.out{color:var(--red)}
+nav{display:flex;gap:6px;overflow:auto;padding:10px 0}
+button,select,input{font:inherit}button{border:0;border-radius:10px;padding:11px 13px;background:var(--sky);color:white;font-weight:650}
+nav button{background:#e0e9f2;color:#23415e;white-space:nowrap}nav button.active{background:var(--blue);color:#fff}
+.panel{background:white;border-radius:14px;padding:14px;margin:10px 0;box-shadow:0 1px 4px #0001}
+h2{font-size:17px;margin:0 0 12px}
+label{display:block;font-size:12px;color:#526276;margin:9px 0 5px}
+input,select{width:100%;padding:11px;border:1px solid #d5dee8;border-radius:9px;background:white}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.secondary{background:#e7edf4;color:#1e3c59}.danger{background:#fff0f0;color:#a9222e}
+.person{display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr;gap:5px;align-items:center;padding:10px 0;border-bottom:1px solid #edf0f3;font-size:12px}
+.person strong{font-size:13px;overflow-wrap:anywhere}.person span{text-align:right;overflow-wrap:anywhere}.account-name{display:flex;align-items:center;gap:5px;min-width:0}.edit-name{font-size:10px;padding:5px 7px;border-radius:7px;background:#e7edf4;color:#1e3c59;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:9px 5px;border-bottom:1px solid #e9edf1;text-align:right}th:first-child,td:first-child{text-align:left}
+.muted{color:#68788a;font-size:12px}.hidden{display:none!important}
+footer{text-align:center;color:#788696;font-size:11px;padding:16px}
+@media(max-width:380px){.card b{font-size:14px}.person{font-size:11px;grid-template-columns:1fr .9fr .9fr .9fr}}
+@media print{header,nav,.no-print,footer{display:none!important}body{background:white}.wrap{max-width:none;padding:0}.panel,.card{box-shadow:none;border:1px solid #ddd;break-inside:avoid}.print-only{display:block!important}}
+</style></head>
+<body>
+<header><h1>My Savings Book</h1><div class="sub" id="tagline">Personal & Family Cash Book · Offline on this device</div>
+<div class="cards">
+ <div class="card"><small id="lblIn">TOTAL CASH IN</small><b class="in" id="totalIn">₹0</b></div>
+ <div class="card"><small id="lblOut">TOTAL CASH OUT</small><b class="out" id="totalOut">₹0</b></div>
+ <div class="card"><small id="lblBal">TOTAL BALANCE</small><b id="totalBal">₹0</b></div>
+</div></header>
+<main class="wrap">
+<nav class="no-print">
+<button class="active" data-tab="home" id="navHome">Overview</button>
+<button data-tab="entry" id="navEntry">Add Entry</button>
+<button data-tab="history" id="navHistory">History</button>
+<button data-tab="reports" id="navReports">PDF / Reports</button>
+</nav>
+<section id="home" class="tab">
+ <div class="panel"><h2 id="accountsTitle">Account Summary</h2>
+ <div class="person" style="font-weight:700;color:#647487"><span>ACCOUNT</span><span>CASH IN</span><span>CASH OUT</span><span>BALANCE</span></div>
+ <div id="accountRows"></div>
+ <div class="actions no-print"><button class="secondary" id="addAccountBtn">＋ Add account</button></div></div>
+ <div class="panel"><h2 id="recentTitle">Recent transactions</h2><div id="recentRows" class="muted">No entries yet.</div></div>
+</section>
+<section id="entry" class="tab hidden">
+ <div class="panel"><h2 id="entryTitle">Add Cash Entry</h2>
+ <div class="row"><div><label id="typeLabel">Transaction</label><select id="type"><option value="In">Cash In / வரவு</option><option value="Out">Cash Out / செலவு</option></select></div>
+ <div><label id="accountLabel">Account</label><select id="account"></select></div></div>
+ <label id="amountLabel">Amount (₹)</label><input id="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Enter amount">
+ <label id="descLabel">Description</label><input id="desc" maxlength="100" placeholder="e.g. groceries, salary">
+ <label id="dateLabel">Date</label><input id="date" type="date">
+ <div class="actions"><button id="saveBtn">Save Entry</button></div><p class="muted" id="savedNote">Entries are stored on this device only.</p></div>
+</section>
+<section id="history" class="tab hidden">
+ <div class="panel"><h2 id="historyTitle">Transaction History</h2>
+ <div class="row"><div><label id="filterAccountLabel">Account</label><select id="filterAccount"><option value="all">All accounts</option></select></div>
+ <div><label id="filterTypeLabel">Type</label><select id="filterType"><option value="all">All</option><option value="In">Cash In</option><option value="Out">Cash Out</option></select></div></div>
+ <div id="historyRows" style="margin-top:10px"></div></div>
+</section>
+<section id="reports" class="tab hidden">
+ <div class="panel"><h2 id="reportTitle">Reports & PDF</h2>
+ <label id="periodLabel">Period</label><select id="period"><option value="all">All time</option><option value="day">Daily</option><option value="week">Weekly</option><option value="month">Monthly</option><option value="year">Yearly</option><option value="custom">Custom date range</option></select>
+ <div class="row" id="customDates" style="display:none"><div><label>From</label><input type="date" id="fromDate"></div><div><label>To</label><input type="date" id="toDate"></div></div>
+ <label id="reportAccountLabel">Account</label><select id="reportAccount"><option value="all">All accounts combined</option></select>
+ <div class="actions no-print"><button id="pdfTamil">தமிழ் PDF</button><button id="pdfEnglish" class="secondary">English PDF</button></div>
+ <p class="muted" id="pdfNote">Choose a report period and account, then create a PDF. In the print screen choose “Save as PDF”.</p>
+ <div id="printArea" class="print-only"></div></div>
+</section>
+<footer>My Savings Book · Free · Local device storage</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const key='mySavingsBook_v1';
+let data=JSON.parse(localStorage.getItem(key)||'null')||{accounts:[{id:1,name:'Person 1'},{id:2,name:'Person 2'},{id:3,name:'Person 3'}],entries:[]};
+let lang='en';
+const tr={en:{overview:'Overview',add:'Add Entry',history:'History',reports:'PDF / Reports',in:'TOTAL CASH IN',out:'TOTAL CASH OUT',bal:'TOTAL BALANCE',summary:'Account Summary',recent:'Recent transactions',entry:'Add Cash Entry',save:'Save Entry',historyTitle:'Transaction History',report:'Reports & PDF',all:'All accounts',alltime:'All time',account:'Account',desc:'Description',date:'Date',no:'No entries yet.',addAccount:'＋ Add account',tag:'Personal & Family Cash Book · Offline on this device',pdfNote:'Choose a report period and account, then create a PDF. In the print screen choose “Save as PDF”.'},
+ta:{overview:'முகப்பு',add:'பதிவு சேர்',history:'வரலாறு',reports:'PDF / அறிக்கைகள்',in:'மொத்த வரவு',out:'மொத்த செலவு',bal:'மொத்த இருப்பு',summary:'கணக்கு விவரம்',recent:'சமீபத்திய பதிவுகள்',entry:'புதிய வரவு / செலவு',save:'பதிவைச் சேமி',historyTitle:'பரிவர்த்தனை வரலாறு',report:'அறிக்கைகள் & PDF',all:'அனைத்து கணக்குகள்',alltime:'முழு காலம்',account:'கணக்கு',desc:'விவரம்',date:'தேதி',no:'பதிவுகள் இல்லை.',addAccount:'＋ கணக்கு சேர்',tag:'தனிநபர் மற்றும் குடும்ப கணக்கு · மொபைலில் மட்டும் சேமிக்கப்படும்',pdfNote:'கால அளவையும் கணக்கையும் தேர்வு செய்து PDF உருவாக்கவும். Print திரையில் “Save as PDF” தேர்வு செய்யவும்.'}};
+function money(n){return '₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2})}
+function save(){localStorage.setItem(key,JSON.stringify(data));render()}
+function sums(id='all',arr=data.entries){let a=arr.filter(x=>id==='all'||x.accountId==id);let inc=a.filter(x=>x.type==='In').reduce((s,x)=>s+x.amount,0),out=a.filter(x=>x.type==='Out').reduce((s,x)=>s+x.amount,0);return {inc,out,bal:inc-out}}
+function opts(){let s=data.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');$('account').innerHTML=s;$('filterAccount').innerHTML=`<option value="all">${tr[lang].all}</option>`+s;$('reportAccount').innerHTML=`<option value="all">${tr[lang].all}</option>`+s}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){let t=sums();$('totalIn').textContent=money(t.inc);$('totalOut').textContent=money(t.out);$('totalBal').textContent=money(t.bal);
+$('accountRows').innerHTML=data.accounts.map(a=>{let x=sums(a.id);return `<div class="person"><div class="account-name"><strong>${esc(a.name)}</strong><button class="edit-name no-print" data-edit-account="${a.id}">Edit</button></div><span class="in">${money(x.inc)}</span><span class="out">${money(x.out)}</span><span>${money(x.bal)}</span></div>`}).join('')+`<div class="person" style="font-weight:800"><strong>TOTAL</strong><span class="in">${money(t.inc)}</span><span class="out">${money(t.out)}</span><span>${money(t.bal)}</span></div>`;
+let recent=data.entries.slice().reverse().slice(0,6);$('recentRows').innerHTML=recent.length?recent.map(line).join(''):`<span class="muted">${tr[lang].no}</span>`;
+opts();renderHistory()}
+function line(x){let a=data.accounts.find(a=>a.id==x.accountId);return `<div class="person" style="grid-template-columns:1fr auto"><div><strong>${esc(x.description||x.type)}</strong><div class="muted">${esc(a?.name||'')} · ${x.date}</div></div><span class="${x.type==='In'?'in':'out'}">${x.type==='In'?'+':'−'}${money(x.amount)}</span></div>`}
+function renderHistory(){let arr=data.entries.filter(x=>($('filterAccount').value==='all'||x.accountId==$('filterAccount').value)&&($('filterType').value==='all'||x.type===$('filterType').value)).slice().reverse();$('historyRows').innerHTML=arr.length?arr.map(x=>line(x)+`<div class="no-print" style="text-align:right;margin-top:-4px"><button class="danger" data-del="${x.id}">Delete</button></div>`).join(''):`<p class="muted">${tr[lang].no}</p>`}
+function tab(name){document.querySelectorAll('.tab').forEach(x=>x.classList.add('hidden'));$(name).classList.remove('hidden');document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===name))}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+$('date').value=new Date().toISOString().slice(0,10);
+$('saveBtn').onclick=()=>{let amount=Number($('amount').value);if(!(amount>0)){alert('Enter a valid amount');return}data.entries.push({id:Date.now(),accountId:Number($('account').value),type:$('type').value,amount,description:$('desc').value.trim(),date:$('date').value||new Date().toISOString().slice(0,10)});$('amount').value='';$('desc').value='';save();tab('home')};
+$('addAccountBtn').onclick=()=>{let name=prompt('Enter new account name / புதிய கணக்கு பெயர்');if(name&&name.trim()){data.accounts.push({id:Date.now(),name:name.trim()});save()}};
+$('accountRows').onclick=e=>{let id=e.target.dataset.editAccount;if(!id)return;let account=data.accounts.find(a=>a.id==id);if(!account)return;let name=prompt('Edit account name / கணக்கு பெயரை மாற்றவும்',account.name);if(name&&name.trim()){account.name=name.trim();save()}};
+$('filterAccount').onchange=renderHistory;$('filterType').onchange=renderHistory;
+$('historyRows').onclick=e=>{let id=e.target.dataset.del;if(id&&confirm('Delete this transaction?')){data.entries=data.entries.filter(x=>x.id!=id);save()}};
+$('period').onchange=()=>{$('customDates').style.display=$('period').value==='custom'?'grid':'none'};
+function reportEntries(){let arr=data.entries.slice(),p=$('period').value,now=new Date(),today=now.toISOString().slice(0,10);if(p==='day')arr=arr.filter(x=>x.date===today);if(p==='week'){let d=new Date(now);d.setDate(d.getDate()-6);arr=arr.filter(x=>x.date>=d.toISOString().slice(0,10)&&x.date<=today)}if(p==='month')arr=arr.filter(x=>x.date.slice(0,7)===today.slice(0,7));if(p==='year')arr=arr.filter(x=>x.date.slice(0,4)===today.slice(0,4));if(p==='custom'){let f=$('fromDate').value,to=$('toDate').value;arr=arr.filter(x=>(!f||x.date>=f)&&(!to||x.date<=to))}if($('reportAccount').value!=='all')arr=arr.filter(x=>x.accountId==$ ('reportAccount').value);return arr}
+function makePdf(language){let ta=language==='ta',arr=reportEntries(),inc=arr.filter(x=>x.type==='In').reduce((s,x)=>s+x.amount,0),out=arr.filter(x=>x.type==='Out').reduce((s,x)=>s+x.amount,0),account=$('reportAccount').value==='all'?(ta?'அனைத்து கணக்குகள்':'All Accounts'):data.accounts.find(a=>a.id==$ ('reportAccount').value)?.name;let title=ta?'சேமிப்பு கணக்கு அறிக்கை':'Savings Book Report';let rows=arr.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(data.accounts.find(a=>a.id==x.accountId)?.name||'')}</td><td>${esc(x.description||'—')}</td><td>${x.type==='In'?'Cash In':'Cash Out'}</td><td>${money(x.amount)}</td></tr>`).join('');let html=`<h1>${title} · My Savings Book</h1><p>${ta?'கணக்கு':'Account'}: ${esc(account)} | ${ta?'உருவாக்கிய தேதி':'Generated'}: ${new Date().toLocaleDateString()}</p><h3>${ta?'மொத்த வரவு':'Total Cash In'}: ${money(inc)} &nbsp; ${ta?'மொத்த செலவு':'Total Cash Out'}: ${money(out)} &nbsp; ${ta?'இருப்பு':'Balance'}: ${money(inc-out)}</h3><table border="1" cellspacing="0" cellpadding="6" style="width:100%;border-collapse:collapse"><thead><tr><th>${ta?'தேதி':'Date'}</th><th>${ta?'கணக்கு':'Account'}</th><th>${ta?'விவரம்':'Description'}</th><th>${ta?'வகை':'Type'}</th><th>${ta?'தொகை':'Amount'}</th></tr></thead><tbody>${rows}</tbody></table>`;$('printArea').innerHTML=html;document.documentElement.lang=ta?'ta':'en';window.print()}
+$('pdfTamil').onclick=()=>makePdf('ta');$('pdfEnglish').onclick=()=>makePdf('en');
+function setLang(l){lang=l;let t=tr[l];$('navHome').textContent=t.overview;$('navEntry').textContent=t.add;$('navHistory').textContent=t.history;$('navReports').textContent=t.reports;$('lblIn').textContent=t.in;$('lblOut').textContent=t.out;$('lblBal').textContent=t.bal;$('accountsTitle').textContent=t.summary;$('recentTitle').textContent=t.recent;$('entryTitle').textContent=t.entry;$('saveBtn').textContent=t.save;$('historyTitle').textContent=t.historyTitle;$('reportTitle').textContent=t.report;$('tagline').textContent=t.tag;$('addAccountBtn').textContent=t.addAccount;$('pdfNote').textContent=t.pdfNote;render()}
+let langBtn=document.createElement('button');langBtn.textContent='தமிழ் / English';langBtn.className='secondary no-print';langBtn.style.margin='8px 0';langBtn.onclick=()=>setLang(lang==='en'?'ta':'en');document.querySelector('main').prepend(langBtn);
+render();
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW registration failed', err));
+  });
+}
+</script></body></html>
